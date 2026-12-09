@@ -713,8 +713,7 @@ fn lookup(plist: &Plist, key: &str) -> String {
         .entries
         .iter()
         .find(|(k, _)| k == key)
-        .map(|(_, v)| v.clone())
-        .unwrap_or_default()
+        .map_or_else(String::new, |(_, v)| v.clone())
 }
 
 /// Extracts application bundle metadata from a property list.

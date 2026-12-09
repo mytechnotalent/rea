@@ -114,7 +114,6 @@ fn show_info(a: &Analysis) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn info_cmd(path: &Path) -> ExitCode {
     match analyze_path(path) {
         Ok(a) => show_info(&a),
@@ -173,7 +172,6 @@ fn show_strings(a: &Analysis) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn strings_cmd(path: &Path) -> ExitCode {
     match analyze_path(path) {
         Ok(a) => show_strings(&a),
@@ -194,7 +192,6 @@ pub fn strings_cmd(path: &Path) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn decompile_cmd(path: &Path, sym: Option<&str>) -> ExitCode {
     match analyze_path(path) {
         Ok(a) => report_target(&a, sym),
@@ -322,7 +319,6 @@ fn report_failure(message: &str) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn decrypt_cmd(path: &Path) -> ExitCode {
     let Ok(bytes) = fs::read(path) else {
         eprintln!("rea decrypt: failed to read target");
@@ -372,7 +368,6 @@ fn decoded_line(item: &rea_engine::Decoded) -> String {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn dotnet_cmd(path: &Path) -> ExitCode {
     let (Ok(analysis), Ok(bytes)) = (analyze_path(path), fs::read(path)) else {
         eprintln!("rea dotnet: failed to read target");
@@ -424,7 +419,6 @@ fn print_methods(binary: &rea_engine::model::Binary, bytes: &[u8]) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn wasm_cmd(path: &Path) -> ExitCode {
     let Some(module) = load_wasm(path) else {
         eprintln!("rea wasm: not a WebAssembly module");
@@ -442,7 +436,6 @@ pub fn wasm_cmd(path: &Path) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn model_cmd(path: &Path) -> ExitCode {
     let Some(model) = read_model(path) else {
         eprintln!("rea model: not a GGUF or safetensors artifact");
@@ -494,7 +487,6 @@ fn report_model(model: &rea_engine::model_artifact::ModelArtifact) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn godot_cmd(path: &Path) -> ExitCode {
     let Some(pck) = read_godot(path) else {
         eprintln!("rea godot: not a Godot PCK archive");
@@ -603,7 +595,6 @@ fn print_wasm_links(module: &rea_engine::wasm::WasmModule) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn sqlite_cmd(path: &Path) -> ExitCode {
     let Some(db) = load_sqlite(path) else {
         eprintln!("rea sqlite: not a SQLite database");
@@ -673,7 +664,6 @@ fn print_sqlite_rows(db: &rea_engine::sqlite::SqliteDb) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn core_cmd(path: &Path) -> ExitCode {
     let Some(core) = load_core(path) else {
         eprintln!("rea coredump: not an ELF core dump");
@@ -746,7 +736,6 @@ fn print_core_mappings(core: &rea_engine::core::CoreDump) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn evm_cmd(path: &Path) -> ExitCode {
     let Ok(bytes) = fs::read(path) else {
         eprintln!("rea evm: failed to read target");
@@ -799,7 +788,6 @@ fn report_evm(evm: &rea_engine::evm::EvmBytecode) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn plist_cmd(path: &Path) -> ExitCode {
     let Some(plist) = load_plist(path) else {
         eprintln!("rea plist: not a property list");
@@ -847,7 +835,6 @@ fn report_plist(plist: &rea_engine::plist::Plist) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn sourcemap_cmd(path: &Path) -> ExitCode {
     let Ok(bytes) = fs::read(path) else {
         eprintln!("rea sourcemap: failed to read target");
@@ -903,7 +890,6 @@ fn report_source_map_url(bytes: &[u8]) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn pcap_cmd(path: &Path) -> ExitCode {
     let Ok(bytes) = fs::read(path) else {
         eprintln!("rea pcap: failed to read target");
@@ -962,7 +948,6 @@ fn report_har(bytes: &[u8]) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn flutter_cmd(path: &Path) -> ExitCode {
     let Some(apk) = load_flutter(path) else {
         eprintln!("rea flutter: not a zip archive");
@@ -1011,7 +996,6 @@ fn report_flutter(apk: &rea_engine::flutter::FlutterApk) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn dos_cmd(path: &Path) -> ExitCode {
     let Some(header) = load_dos(path) else {
         eprintln!("rea dos: not an MS-DOS executable");
@@ -1060,7 +1044,6 @@ fn report_dos(header: &rea_engine::dos::DosHeader) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn java_cmd(path: &Path) -> ExitCode {
     let Some(class) = load_java(path) else {
         eprintln!("rea java: not a Java class file");
@@ -1108,7 +1091,6 @@ fn print_java_members(class: &rea_engine::jvm::JavaClass) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn arsc_cmd(path: &Path) -> ExitCode {
     let Some(table) = load_arsc(path) else {
         eprintln!("rea arsc: not an Android resource table");
@@ -1153,7 +1135,6 @@ fn load_arsc(path: &Path) -> Option<rea_engine::arsc::ArscTable> {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn dwarf_cmd(path: &Path) -> ExitCode {
     let Some(dwarf) = load_dwarf(path) else {
         eprintln!("rea dwarf: no DWARF debug information");
@@ -1199,7 +1180,6 @@ fn print_dwarf_functions(dwarf: &rea_engine::dwarf::DwarfInfo) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn yara_cmd(path: &Path, rules: &Path) -> ExitCode {
     let (Ok(bytes), Ok(rules_text)) = (fs::read(path), fs::read_to_string(rules)) else {
         eprintln!("rea yara: failed to read target or rules");
@@ -1231,7 +1211,6 @@ fn print_yara_matches(matches: &[rea_engine::yara::Match]) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn pdb_cmd(path: &Path) -> ExitCode {
     let Some(pdb) = load_pdb(path) else {
         eprintln!("rea pdb: not a PDB file");
@@ -1264,7 +1243,6 @@ fn load_pdb(path: &Path) -> Option<rea_engine::pdb::PdbInfo> {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn disasm_cmd(path: &Path) -> ExitCode {
     let Some((binary, bytes)) = load_native(path) else {
         eprintln!("rea disasm: no executable image");
@@ -1309,7 +1287,6 @@ fn print_listing(binary: &rea_engine::model::Binary, bytes: &[u8]) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn regions_cmd(path: &Path) -> ExitCode {
     let Ok(bytes) = fs::read(path) else {
         eprintln!("rea regions: failed to read target");
@@ -1330,7 +1307,6 @@ pub fn regions_cmd(path: &Path) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn diff_cmd(a: &Path, b: &Path) -> ExitCode {
     if let Some(text) = bundle_diff(a, b) {
         print!("{text}");
@@ -1442,7 +1418,6 @@ fn stem_of(path: &Path) -> String {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn evidence_cmd(path: &Path) -> ExitCode {
     let Some((analysis, bytes)) = load(path) else {
         eprintln!("rea evidence: failed to analyze target");
@@ -1493,7 +1468,6 @@ fn evidence_path(path: &Path) -> PathBuf {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn verify_cmd(path: &Path) -> ExitCode {
     let Ok(text) = fs::read_to_string(path) else {
         eprintln!("rea verify: failed to read bundle");
@@ -1561,7 +1535,6 @@ fn print_verify(report: &rea_engine::evidence::VerifyReport) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn sbom_cmd(path: &Path) -> ExitCode {
     let Some((analysis, bytes)) = load(path) else {
         eprintln!("rea sbom: failed to analyze target");
@@ -1610,7 +1583,6 @@ fn sbom_path(path: &Path) -> PathBuf {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn i8051_cmd(path: &Path, offset: Option<&str>, base: Option<&str>) -> ExitCode {
     let Ok(bytes) = fs::read(path) else {
         eprintln!("rea 8051: failed to read target");
@@ -1643,7 +1615,6 @@ fn print_8051(code: &[u8], origin: u64) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn provider_cmd(path: &Path) -> ExitCode {
     let Some(text) = crate::provider::analyze(path) else {
         eprintln!("rea provider: no analysis provider available");
@@ -1663,7 +1634,6 @@ pub fn provider_cmd(path: &Path) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn emulate_cmd(path: &Path, addr: Option<&str>) -> ExitCode {
     let (Ok(analysis), Ok(bytes)) = (analyze_path(path), fs::read(path)) else {
         eprintln!("rea emulate: failed to read target");
@@ -1751,7 +1721,6 @@ fn print_findings(run: &rea_engine::emulate::Emulation) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn unpack_cmd(path: &Path, addr: Option<&str>) -> ExitCode {
     let (Ok(analysis), Ok(bytes)) = (analyze_path(path), fs::read(path)) else {
         eprintln!("rea unpack: failed to read target");
@@ -1984,7 +1953,6 @@ fn print_xrefs_lines(a: &Analysis, addr: &str) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn xrefs_cmd(path: &Path, addr: &str) -> ExitCode {
     let Ok(a) = analyze_path(path) else {
         eprintln!("rea xrefs: failed to read target");
@@ -2003,7 +1971,6 @@ pub fn xrefs_cmd(path: &Path, addr: &str) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn rules_cmd(path: &Path) -> ExitCode {
     let (Ok(analysis), Ok(bytes)) = (analyze_path(path), fs::read(path)) else {
         eprintln!("rea rules: failed to read target");
@@ -2023,7 +1990,6 @@ pub fn rules_cmd(path: &Path) -> ExitCode {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn audit_cmd(path: &Path, sarif: bool) -> ExitCode {
     let Ok(analysis) = analyze_path(path) else {
         eprintln!("rea audit: failed to read target");
@@ -2118,7 +2084,6 @@ fn rule_line(item: &rea_engine::rules::RuleMatch) -> String {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn crypto_cmd(path: &Path) -> ExitCode {
     let Ok(bytes) = fs::read(path) else {
         eprintln!("rea crypto: failed to read target");

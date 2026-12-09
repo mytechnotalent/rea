@@ -66,7 +66,6 @@ pub fn inspect(path: &Path) -> Result<Analysis, EngineError> {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn serve_mcp() -> ExitCode {
     rea::mcp::serve_cmd()
 }

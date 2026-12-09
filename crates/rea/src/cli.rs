@@ -139,7 +139,6 @@ fn is_version(f: &str) -> bool {
 /// # Returns
 ///
 /// The process exit status.
-#[must_use]
 pub fn main(args: &[String]) -> ExitCode {
     match args {
         [flag] if is_help(flag) => print(USAGE),

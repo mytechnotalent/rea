@@ -131,7 +131,7 @@ const CROWDED_SECTIONS: usize = 16;
 #[must_use]
 pub fn assess(binary: Option<&Binary>, file_entropy: f64) -> Assessment {
     let mut signals = file_signal(file_entropy);
-    signals.extend(binary.map(binary_signals).unwrap_or_default());
+    signals.extend(binary.map_or_else(Vec::new, binary_signals));
     Assessment::new(signals)
 }
 

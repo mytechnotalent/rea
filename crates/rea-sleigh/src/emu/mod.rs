@@ -339,7 +339,7 @@ impl Emulator {
         let decoder = Decoder::new(&self.spec);
         let result = decoder.decode_one(address, &bytes, &self.context);
         let insn = result.map_err(|_| EmuError::Decode(self.pc))?;
-        let ops = insn.pcode_ops().map(|p| p.ops).unwrap_or_default();
+        let ops = insn.pcode_ops().map_or_else(|_| Vec::new(), |p| p.ops);
         Ok((ops, insn.next_address()))
     }
 

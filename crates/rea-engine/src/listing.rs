@@ -208,7 +208,7 @@ fn line(
     let mut targets = referenced_addresses(instruction);
     targets.push(instruction.near_branch_target());
     let note = targets.into_iter().filter(|t| *t != 0).find_map(annotate);
-    let comment = note.map(|n| format!("  ; {n}")).unwrap_or_default();
+    let comment = note.map_or_else(String::new, |n| format!("  ; {n}"));
     format!("0x{ip:0width$x}  {text}{comment}", ip = instruction.ip())
 }
 

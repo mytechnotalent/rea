@@ -130,7 +130,7 @@ fn imphash_row(hash: &str) -> (String, String) {
 ///
 /// The section with a facts table when facts exist.
 fn with_facts(section: Section, binary: Option<&Binary>) -> Section {
-    let facts = binary.map(|b| b.facts.as_slice()).unwrap_or_default();
+    let facts = binary.map_or(&[][..], |b| b.facts.as_slice());
     if facts.is_empty() {
         return section;
     }

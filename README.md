@@ -54,7 +54,7 @@ REA v7.1.0 adds more artifacts and deeper provenance — still pure Rust, offlin
 | Mach-O and universal | Full | x86/x86-64 + every SLEIGH architecture |
 | Go Executables (ELF/PE/Mach-O) | Full | `pclntab` functions, `modinfo` dependencies, toolchain version |
 | .NET CIL Assemblies (EXE/DLL) | Full | ECMA-335 CLI metadata, `BSJB` streams, CIL disassembly, token→name |
-| Android APK & DEX Packages | In-memory | `AndroidManifest.xml` binary XML, permissions, `classes.dex` |
+| Android APK & DEX Packages | In-memory | Central-directory extraction, `AndroidManifest.xml` binary XML, permissions, components, meta-data, APK signing schemes and certificate SHA-256, DEX class tables (Dalvik is inventoried, not decompiled) |
 | Electron Applications (`.asar`) | In-memory | Archive unpacking, IPC channel extraction, hardcoded secrets |
 | U-Boot images (`uImage`) | Full | Kernel identification, compression, rootfs offsets |
 | SquashFS 4.0 Filesystems | In-memory | Unpacking, credential discovery, sub-target triage |

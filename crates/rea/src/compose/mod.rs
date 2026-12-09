@@ -35,6 +35,9 @@ mod dynamic;
 /// Identity and fingerprints.
 mod identity;
 
+/// Android package identity, permissions, and components.
+mod android;
+
 /// Imports, exports, and capabilities.
 mod imports;
 
@@ -99,11 +102,12 @@ mod provenance;
 mod callgraph;
 
 /// Report section builders, in reading order.
-const SECTIONS: [fn(&Analysis) -> Vec<Section>; 13] = [
+const SECTIONS: [fn(&Analysis) -> Vec<Section>; 14] = [
     summary::sections,
     program_summary::sections,
     callgraph::sections,
     identity::sections,
+    android::sections,
     structure::sections,
     firmware::sections,
     imports::sections,

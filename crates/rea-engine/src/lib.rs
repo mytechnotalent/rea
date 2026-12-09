@@ -220,6 +220,15 @@ mod dotnet_tables;
 /// Android DEX and APK package forensics.
 pub mod dex;
 
+/// Android package (APK) assembly and metadata.
+pub mod apk;
+
+/// Android binary XML manifest parsing.
+pub mod axml;
+
+/// ZIP central directory access and entry extraction.
+pub mod zip;
+
 /// Cipher recovery for obfuscated strings and configuration.
 pub mod decrypt;
 
@@ -230,13 +239,15 @@ pub mod crypto;
 pub mod decompiler;
 
 pub use analysis::{analyze, analyze_path, Analysis};
+pub use apk::{format_apk_summary, parse_apk, ApkMetadata};
 pub use arsc::{format_arsc_summary, is_arsc, parse_arsc, ArscTable};
 pub use asar::{AsarIpcChannel, AsarSecret, AsarTriage, AsarWarning};
+pub use axml::{Component as ApkComponent, Manifest as ApkManifest};
 pub use core::{format_core_summary, is_core, parse_core, CoreDump};
 pub use decompiler::decompile;
 pub use decrypt::{recover, Decoded};
 pub use detect::Format;
-pub use dex::{format_apk_summary, parse_apk_metadata, parse_dex_header, ApkMetadata, DexMetadata};
+pub use dex::{parse_dex_header, DexMetadata};
 pub use discover::Finding;
 pub use dos::{format_dos_summary, is_dos_exe, parse_dos, DosHeader};
 pub use dotnet::{format_dotnet_summary, parse_dotnet_metadata, DotNetAssemblyRef, DotNetMetadata};
@@ -245,7 +256,7 @@ pub use elfwrap::{wrap_arm, Wrapped};
 pub use emulate::{Emulation, Stop};
 pub use error::EngineError;
 pub use evm::{decode_hex, format_evm_summary, is_hex_text, parse_evm, EvmBytecode};
-pub use flutter::{format_flutter_summary, is_zip, parse_flutter, FlutterApk};
+pub use flutter::{format_flutter_summary, parse_flutter, FlutterApk};
 pub use forensics::{
     all_exploit_chains, all_vulnerabilities, format_findings_json, ExploitChain, Vulnerability,
 };
@@ -266,3 +277,4 @@ pub use sqlite::{format_sqlite_summary, is_sqlite, parse_sqlite, SqliteDb};
 pub use squashfs::{FirmwareTriage, SecurityArtifact, SquashfsMeta};
 pub use wasm::{format_wasm_summary, is_wasm, parse_wasm, WasmModule};
 pub use yara::{scan as yara_scan, Match as YaraMatch};
+pub use zip::{is_zip, ZipEntry};

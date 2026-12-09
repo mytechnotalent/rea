@@ -51,6 +51,15 @@ const LIMITS: [&str; 4] = [
     "A few architectures are parsed but not yet disassembled; for those, code analysis is omitted.",
 ];
 
+/// Extra methodology step applied to Android targets.
+const ANDROID_STEP: &str = "Decompressed the APK manifest and DEX entries, decoded Android binary \
+XML, and inspected APK signing blocks.";
+
+/// Extra limitation recorded for Android targets.
+const ANDROID_LIMIT: &str =
+    "Dalvik bytecode is inventoried (classes, method IDs, strings) but not \
+disassembled or decompiled, so per-method behavior is not recovered.";
+
 /// Builds the methodology and limitations section.
 ///
 /// # Arguments
@@ -61,12 +70,46 @@ const LIMITS: [&str; 4] = [
 ///
 /// The section.
 pub fn sections(analysis: &Analysis) -> Vec<Section> {
-    let steps = Block::Bullets(STEPS.iter().map(ToString::to_string).collect());
-    let mut limits: Vec<String> = LIMITS.iter().map(ToString::to_string).collect();
-    limits.extend(truncation(analysis));
+    let steps = Block::Bullets(build_steps(analysis));
+    let limits = Block::Bullets(build_limits(analysis));
     let section = Section::new("Methodology and Limitations").with(steps);
     let heading = Block::Subheading("Limitations".to_string());
-    vec![section.with(heading).with(Block::Bullets(limits))]
+    vec![section.with(heading).with(limits)]
+}
+
+/// Builds the methodology steps.
+///
+/// # Arguments
+///
+/// * `analysis` - Completed analysis.
+///
+/// # Returns
+///
+/// The step list, including the Android step when it applies.
+fn build_steps(analysis: &Analysis) -> Vec<String> {
+    let mut steps: Vec<String> = STEPS.iter().map(ToString::to_string).collect();
+    if analysis.apk.is_some() {
+        steps.push(ANDROID_STEP.to_string());
+    }
+    steps
+}
+
+/// Builds the limitation list.
+///
+/// # Arguments
+///
+/// * `analysis` - Completed analysis.
+///
+/// # Returns
+///
+/// The limitation list, including the Android limitation when it applies.
+fn build_limits(analysis: &Analysis) -> Vec<String> {
+    let mut limits: Vec<String> = LIMITS.iter().map(ToString::to_string).collect();
+    limits.extend(truncation(analysis));
+    if analysis.apk.is_some() {
+        limits.push(ANDROID_LIMIT.to_string());
+    }
+    limits
 }
 
 /// Notes when a resource cap cut the analysis short.
@@ -103,5 +146,16 @@ mod tests {
     #[test]
     fn test_truncation_absent() {
         assert!(truncation(&rea_engine::analyze("x", b"abc")).is_none());
+    }
+
+    /// Verifies that Android targets gain the Dalvik methodology and limitation.
+    #[test]
+    fn test_android_steps_and_limits() {
+        let mut analysis = rea_engine::analyze("app.apk", b"plain");
+        analysis.apk = Some(rea_engine::ApkMetadata::default());
+        let steps = build_steps(&analysis);
+        let limits = build_limits(&analysis);
+        assert!(steps.iter().any(|s| s.contains("Decompressed the APK manifest")));
+        assert!(limits.iter().any(|s| s.contains("Dalvik bytecode")));
     }
 }

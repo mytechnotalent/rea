@@ -29,29 +29,8 @@
 // Import dependencies from std
 use std::fmt::Write as _;
 
-/// Zip local file header signature.
-const LOCAL_MAGIC: &[u8; 4] = b"PK\x03\x04";
-
-/// Zip central directory entry signature.
-const CENTRAL_MAGIC: &[u8; 4] = b"PK\x01\x02";
-
-/// Zip end-of-central-directory signature.
-const EOCD_MAGIC: &[u8; 4] = b"PK\x05\x06";
-
-/// A parsed zip central directory entry.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct ZipEntry {
-    /// Entry path.
-    pub name: String,
-    /// Compression method.
-    pub method: u16,
-    /// CRC-32 of the uncompressed data.
-    pub crc: u32,
-    /// Compressed size in bytes.
-    pub comp_size: u32,
-    /// Uncompressed size in bytes.
-    pub uncomp_size: u32,
-}
+// Import crate::zip
+use crate::zip::{self, ZipEntry};
 
 /// Flutter native libraries for one ABI.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -73,180 +52,6 @@ pub struct FlutterApk {
     pub assets: Vec<String>,
     /// Whether Flutter markers were present.
     pub is_flutter: bool,
-}
-
-/// Reports whether a buffer is a zip archive.
-///
-/// # Arguments
-///
-/// * `bytes` - Start of the target file.
-///
-/// # Returns
-///
-/// `true` when the local header magic matches.
-#[must_use]
-pub fn is_zip(bytes: &[u8]) -> bool {
-    bytes.starts_with(LOCAL_MAGIC)
-}
-
-/// Reads a little-endian 16-bit word.
-///
-/// # Arguments
-///
-/// * `bytes` - Source buffer.
-/// * `offset` - Offset of the word.
-///
-/// # Returns
-///
-/// The word, or `None`.
-fn read_u16_le(bytes: &[u8], offset: usize) -> Option<u16> {
-    let b = bytes.get(offset..offset + 2)?;
-    Some(u16::from_le_bytes([b[0], b[1]]))
-}
-
-/// Reads a little-endian 32-bit word.
-///
-/// # Arguments
-///
-/// * `bytes` - Source buffer.
-/// * `offset` - Offset of the word.
-///
-/// # Returns
-///
-/// The word, or `None`.
-fn read_u32_le(bytes: &[u8], offset: usize) -> Option<u32> {
-    let b = bytes.get(offset..offset + 4)?;
-    Some(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-}
-
-/// Locates the end-of-central-directory record.
-///
-/// # Arguments
-///
-/// * `bytes` - Whole target file.
-///
-/// # Returns
-///
-/// The record offset, or `None`.
-fn find_eocd(bytes: &[u8]) -> Option<usize> {
-    let start = bytes.len().saturating_sub(65_557);
-    let tail = bytes.get(start..)?;
-    let at = tail.windows(4).rposition(|w| w == EOCD_MAGIC)?;
-    Some(start + at)
-}
-
-/// Reads the name of a directory entry.
-///
-/// # Arguments
-///
-/// * `bytes` - Whole target file.
-/// * `pos` - Name offset.
-/// * `len` - Name length.
-///
-/// # Returns
-///
-/// The decoded name.
-fn entry_name(bytes: &[u8], pos: usize, len: usize) -> String {
-    let raw = bytes.get(pos..pos + len).unwrap_or_default();
-    String::from_utf8_lossy(raw).to_string()
-}
-
-/// Builds a directory entry from its central header.
-///
-/// # Arguments
-///
-/// * `bytes` - Whole target file.
-/// * `pos` - Central header offset.
-/// * `name_len` - Name length.
-///
-/// # Returns
-///
-/// The parsed entry.
-fn build_entry(bytes: &[u8], pos: usize, name_len: usize) -> ZipEntry {
-    ZipEntry {
-        name: entry_name(bytes, pos + 46, name_len),
-        method: read_u16_le(bytes, pos + 10).unwrap_or(0),
-        crc: read_u32_le(bytes, pos + 16).unwrap_or(0),
-        comp_size: read_u32_le(bytes, pos + 20).unwrap_or(0),
-        uncomp_size: read_u32_le(bytes, pos + 24).unwrap_or(0),
-    }
-}
-
-/// Reads one central directory entry.
-///
-/// # Arguments
-///
-/// * `bytes` - Whole target file.
-/// * `pos` - Entry offset.
-///
-/// # Returns
-///
-/// The entry and the next offset, or `None`.
-fn read_entry(bytes: &[u8], pos: usize) -> Option<(ZipEntry, usize)> {
-    if bytes.get(pos..pos + 4)? != CENTRAL_MAGIC {
-        return None;
-    }
-    let name_len = usize::from(read_u16_le(bytes, pos + 28).unwrap_or(0));
-    let extra_len = usize::from(read_u16_le(bytes, pos + 30).unwrap_or(0));
-    let comment_len = usize::from(read_u16_le(bytes, pos + 32).unwrap_or(0));
-    let entry = build_entry(bytes, pos, name_len);
-    Some((entry, pos + 46 + name_len + extra_len + comment_len))
-}
-
-/// Collects central directory entries.
-///
-/// # Arguments
-///
-/// * `bytes` - Whole target file.
-/// * `start` - Central directory offset.
-/// * `count` - Declared entry count.
-///
-/// # Returns
-///
-/// Every parsed entry.
-fn collect_entries(bytes: &[u8], start: usize, count: usize) -> Vec<ZipEntry> {
-    let mut entries = Vec::new();
-    let mut pos = start;
-    while entries.len() < count && step_entry(bytes, &mut pos, &mut entries) {}
-    entries
-}
-
-/// Reads and stores one directory entry at a cursor.
-///
-/// # Arguments
-///
-/// * `bytes` - Whole target file.
-/// * `pos` - Cursor advanced past the entry.
-/// * `entries` - Accumulated entries.
-///
-/// # Returns
-///
-/// `true` when an entry was read.
-fn step_entry(bytes: &[u8], pos: &mut usize, entries: &mut Vec<ZipEntry>) -> bool {
-    if let Some((entry, next)) = read_entry(bytes, *pos) {
-        entries.push(entry);
-        *pos = next;
-        return true;
-    }
-    false
-}
-
-/// Parses the central directory of a zip archive.
-///
-/// # Arguments
-///
-/// * `bytes` - Whole target file.
-///
-/// # Returns
-///
-/// Every entry in the archive.
-fn parse_central(bytes: &[u8]) -> Vec<ZipEntry> {
-    let Some(eocd) = find_eocd(bytes) else {
-        return Vec::new();
-    };
-    let count = usize::from(read_u16_le(bytes, eocd + 10).unwrap_or(0));
-    let start = usize::try_from(read_u32_le(bytes, eocd + 16).unwrap_or(0)).unwrap_or(0);
-    collect_entries(bytes, start, count)
 }
 
 /// Resolves the ABI directory of a native library path.
@@ -328,10 +133,10 @@ fn classify_entry(entry: &ZipEntry, apk: &mut FlutterApk) {
 /// The recovered inventory, or `None` when not a zip.
 #[must_use]
 pub fn parse_flutter(bytes: &[u8]) -> Option<FlutterApk> {
-    if !is_zip(bytes) {
+    if !zip::is_zip(bytes) {
         return None;
     }
-    Some(build_flutter(&parse_central(bytes)))
+    Some(build_flutter(&zip::parse_central(bytes)))
 }
 
 /// Builds a Flutter inventory from parsed entries.
@@ -410,7 +215,7 @@ mod tests {
     /// The encoded central header.
     fn central(name: &str, crc: u32) -> Vec<u8> {
         let mut data = vec![0u8; 46];
-        data[..4].copy_from_slice(CENTRAL_MAGIC);
+        data[..4].copy_from_slice(zip::CENTRAL_MAGIC);
         data[16..20].copy_from_slice(&crc.to_le_bytes());
         data[28..30].copy_from_slice(&u16::try_from(name.len()).unwrap().to_le_bytes());
         data.extend_from_slice(name.as_bytes());
@@ -427,7 +232,7 @@ mod tests {
     ///
     /// The complete archive bytes.
     fn zip(entries: &[Vec<u8>]) -> Vec<u8> {
-        let mut data = LOCAL_MAGIC.to_vec();
+        let mut data = zip::LOCAL_MAGIC.to_vec();
         let offset = u32::try_from(data.len()).unwrap();
         let central_dir: Vec<u8> = entries.iter().flatten().copied().collect();
         data.extend_from_slice(&central_dir);
@@ -445,7 +250,7 @@ mod tests {
     /// * `offset` - Central directory offset.
     /// * `count` - Entry count.
     fn append_eocd(data: &mut Vec<u8>, central: &[u8], offset: u32, count: u16) {
-        data.extend_from_slice(EOCD_MAGIC);
+        data.extend_from_slice(zip::EOCD_MAGIC);
         data.extend_from_slice(&[0; 4]);
         data.extend_from_slice(&count.to_le_bytes());
         data.extend_from_slice(&count.to_le_bytes());
@@ -488,7 +293,7 @@ mod tests {
     /// Verifies zip detection.
     #[test]
     fn test_flutter_zip_detection() {
-        assert!(is_zip(LOCAL_MAGIC));
-        assert!(!is_zip(b"MZ"));
+        assert!(zip::is_zip(zip::LOCAL_MAGIC));
+        assert!(!zip::is_zip(b"MZ"));
     }
 }

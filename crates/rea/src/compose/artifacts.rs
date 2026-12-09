@@ -127,12 +127,27 @@ fn refs_tail(refs: &[rea_engine::dotnet::DotNetAssemblyRef]) -> String {
 /// The note, or `None`.
 fn go_note(bytes: &[u8]) -> Option<String> {
     let go = rea_engine::go::parse_go_metadata(bytes)?;
-    Some(format!(
+    go_summary(&go)
+}
+
+/// Builds the Go binary note when build metadata was recovered.
+///
+/// # Arguments
+///
+/// * `go` - Parsed Go metadata.
+///
+/// # Returns
+///
+/// The note, or `None` when the match carried no Go build metadata.
+fn go_summary(go: &rea_engine::go::GoMetadata) -> Option<String> {
+    let recovered = !go.version.is_empty() || !go.module_path.is_empty();
+    let text = format!(
         "Go binary ({}): package {}, {} dependencies.",
         go.version,
         go.module_path,
         go.dependencies.len()
-    ))
+    );
+    recovered.then_some(text)
 }
 
 /// Appends a section when a note was produced.
@@ -444,5 +459,12 @@ mod tests {
         let module = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
         let found = sections(&analysis(), &module);
         assert!(found.iter().any(|s| s.heading == "WebAssembly"));
+    }
+
+    /// Verifies that empty Go metadata yields no Go artifact note.
+    #[test]
+    fn test_artifacts_skip_empty_go() {
+        let go = rea_engine::go::GoMetadata::default();
+        assert!(go_summary(&go).is_none());
     }
 }

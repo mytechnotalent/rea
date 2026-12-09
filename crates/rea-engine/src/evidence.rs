@@ -54,6 +54,10 @@ const TRUNCATED: &str = "Disassembly stopped at a resource cap; some functions m
 /// Unknown text for a missing executable header.
 const NO_HEADER: &str = "No executable header was parsed; imports and mitigations are unavailable.";
 
+/// Unknown text for Android targets whose Dalvik code is inventoried only.
+const DALVIK: &str =
+    "Dalvik bytecode is inventoried (classes, method IDs, strings) but not disassembled or decompiled.";
+
 /// Confidence level of an evidence item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Confidence {
@@ -492,8 +496,9 @@ fn coverage(analysis: &Analysis, bytes: &[u8]) -> Coverage {
 fn unknowns(analysis: &Analysis, bytes: &[u8]) -> Vec<String> {
     let mut out = Vec::new();
     push_truncation(&mut out, analysis);
-    push_opaque(&mut out, bytes);
+    push_opaque(&mut out, analysis, bytes);
     push_header(&mut out, analysis);
+    push_dalvik(&mut out, analysis);
     out
 }
 
@@ -514,14 +519,30 @@ fn push_truncation(out: &mut Vec<String>, analysis: &Analysis) {
 /// # Arguments
 ///
 /// * `out` - Accumulated unknowns.
+/// * `analysis` - Completed analysis.
 /// * `bytes` - Raw target bytes.
-fn push_opaque(out: &mut Vec<String>, bytes: &[u8]) {
-    let opaque = opaque_bytes(bytes);
-    if opaque > 0 {
-        out.push(format!(
-            "{opaque} bytes are high-entropy (encrypted or compressed) and were not decrypted."
-        ));
+fn push_opaque(out: &mut Vec<String>, analysis: &Analysis, bytes: &[u8]) {
+    if analysis.apk.is_some() {
+        return;
     }
+    if let Some(text) = opaque_text(opaque_bytes(bytes)) {
+        out.push(text);
+    }
+}
+
+/// Formats the opaque-region unknown.
+///
+/// # Arguments
+///
+/// * `opaque` - Opaque byte count.
+///
+/// # Returns
+///
+/// The unknown statement, or `None` when no opaque bytes exist.
+fn opaque_text(opaque: usize) -> Option<String> {
+    (opaque > 0).then(|| {
+        format!("{opaque} bytes are high-entropy (encrypted or compressed) and were not decrypted.")
+    })
 }
 
 /// Records a missing-header unknown.
@@ -531,8 +552,20 @@ fn push_opaque(out: &mut Vec<String>, bytes: &[u8]) {
 /// * `out` - Accumulated unknowns.
 /// * `analysis` - Completed analysis.
 fn push_header(out: &mut Vec<String>, analysis: &Analysis) {
-    if analysis.binary.is_none() {
+    if analysis.binary.is_none() && analysis.apk.is_none() {
         out.push(NO_HEADER.to_string());
+    }
+}
+
+/// Records the Android bytecode unknown.
+///
+/// # Arguments
+///
+/// * `out` - Accumulated unknowns.
+/// * `analysis` - Completed analysis.
+fn push_dalvik(out: &mut Vec<String>, analysis: &Analysis) {
+    if analysis.apk.is_some() {
+        out.push(DALVIK.to_string());
     }
 }
 
@@ -999,5 +1032,15 @@ mod tests {
         parsed["items"] = json!([{"id": "ev_deadbeef", "kind": "rule", "subject": "x", "detail": "y", "address": null}]);
         let report = verify(&parsed.to_string()).unwrap();
         assert_eq!(report.tampered.len(), 1);
+    }
+
+    /// Verifies Android bundles record the Dalvik unknown, not the generic ones.
+    #[test]
+    fn test_android_unknowns() {
+        let mut analysis = crate::analyze("app.apk", b"plain data");
+        analysis.apk = Some(crate::apk::ApkMetadata::default());
+        let found = unknowns(&analysis, b"plain data");
+        assert!(found.iter().any(|u| u.contains("Dalvik bytecode")));
+        assert!(!found.iter().any(|u| u.contains("executable header")));
     }
 }

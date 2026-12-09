@@ -120,7 +120,7 @@ pub struct Analysis {
     pub dotnet: Option<crate::dotnet::DotNetMetadata>,
 
     /// Android APK or DEX metadata, when an Android package or DEX file is parsed.
-    pub apk: Option<crate::dex::ApkMetadata>,
+    pub apk: Option<crate::apk::ApkMetadata>,
 }
 
 /// Reads and analyzes a target file.
@@ -292,7 +292,14 @@ impl Analysis {
     fn triage_runtimes(&mut self, bytes: &[u8]) {
         self.go = crate::go::parse_go_metadata(bytes);
         self.dotnet = crate::dotnet::parse_dotnet_metadata(bytes);
-        self.apk = crate::dex::parse_apk_metadata(bytes);
+        self.apk = crate::apk::parse_apk(bytes);
+    }
+
+    /// Reclassifies a ZIP container that carries an Android manifest.
+    fn promote_android(&mut self) {
+        if self.apk.is_some() && self.format == Format::Zip {
+            self.format = Format::Android;
+        }
     }
 
     /// Triages embedded filesystem containers and specialized runtimes.
@@ -304,6 +311,7 @@ impl Analysis {
         self.triage_firmware(bytes);
         self.triage_asar(bytes);
         self.triage_runtimes(bytes);
+        self.promote_android();
     }
 }
 

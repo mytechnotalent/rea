@@ -169,7 +169,7 @@ fn runtime_tools() -> Value {
     json!([
         {"name": "inspect_go", "description": "Inspects Go runtime metadata, pclntab functions, and dependencies.", "inputSchema": {"type": "object"}},
         {"name": "inspect_dotnet", "description": "Inspects .NET ECMA-335 CIL runtime version, tables, and types.", "inputSchema": {"type": "object"}},
-        {"name": "inspect_android", "description": "Inspects Android APK manifest permissions, components, and classes.dex.", "inputSchema": {"type": "object"}}
+        {"name": "inspect_android", "description": "Inspects an Android APK or DEX: package identity, SDK levels, permissions, components, meta-data, ABIs, signature schemes and certificate SHA-256, and DEX class tables.", "inputSchema": {"type": "object"}}
     ])
 }
 
@@ -1470,7 +1470,6 @@ fn run_server_loop(session: &mut ServerSession) {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn serve_cmd() -> ExitCode {
     let mut session = ServerSession::default();
     run_server_loop(&mut session);
@@ -1507,7 +1506,6 @@ fn opencode_server_entry() -> Value {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn config_cmd() -> ExitCode {
     println!("=== Claude Code CLI ===");
     println!("claude mcp add rea rea serve\n");
@@ -1599,7 +1597,6 @@ fn install_skill() {
 /// # Returns
 ///
 /// Exit code.
-#[must_use]
 pub fn setup_cmd() -> ExitCode {
     write_mcp_config_file(Path::new("mcp_config.json"));
     write_opencode_config();

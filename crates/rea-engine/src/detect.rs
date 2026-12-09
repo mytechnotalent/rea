@@ -47,6 +47,9 @@ pub enum Format {
     /// ZIP container, including APK and JAR packages.
     Zip,
 
+    /// Android package archive carrying a compiled manifest.
+    Android,
+
     /// Android Dalvik executable.
     Dex,
 
@@ -114,13 +117,14 @@ const SIGNATURES: [(&[u8], Format); 18] = [
 ];
 
 /// Human-readable format names.
-const LABELS: [(Format, &str); 20] = [
+const LABELS: [(Format, &str); 21] = [
     (Format::Pe, "Portable Executable (PE)"),
     (Format::Elf, "Executable and Linkable Format (ELF)"),
     (Format::MachO, "Mach-O"),
     (Format::MachOUniversal, "Mach-O universal binary"),
     (Format::JavaClass, "Java class file"),
     (Format::Zip, "ZIP container"),
+    (Format::Android, "Android package (APK)"),
     (Format::Dex, "Dalvik executable (DEX)"),
     (Format::Script, "Script"),
     (Format::Pdf, "PDF document"),
